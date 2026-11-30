@@ -1,10 +1,17 @@
 (function(){
 'use strict';
 const URL='https://masternet.euromaster.de/content/page/6ae2f026872d5a09e358ba5d';
+const STORAGE_KEY='em-advent-popup-seen-2026';
+let seenInMemory='';
+function dayKey(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+function alreadySeen(day){if(seenInMemory===day)return true;try{return localStorage.getItem(STORAGE_KEY)===day;}catch{return false;}}
+function markSeen(day){seenInMemory=day;try{localStorage.setItem(STORAGE_KEY,day);}catch{}}
 const factory=(Base)=>class extends Base{
 renderBlock(container){
 container.replaceChildren();
-if(document.querySelector('#em-advent-popup'))return;
+const day=dayKey();
+const preview=new URLSearchParams(window.location.search).get('preview')==='1' && window.location.hostname==='dtr-1.github.io';
+if(document.querySelector('#em-advent-popup')||(!preview&&alreadySeen(day)))return;
 const host=document.createElement('div');host.id='em-advent-popup';document.body.append(host);
 const root=host.attachShadow({mode:'open'});
 const beforeStart=new Date()<new Date('2026-12-01T00:00:00+01:00');
@@ -16,7 +23,8 @@ const snow=root.querySelector('.snow');for(let i=0;i<38;i++){const f=document.cr
 let audio=null,playing=false,timer=null;const music=root.querySelector('.music');const notes=[64,64,64,64,64,64,64,67,60,62,64,65,65,65,65,65,64,64,64,64,62,62,64,62,67];const beats=[1,1,2,1,1,2,1,1,1.5,.5,4,1,1,1.5,.5,1,1,1, .5,.5,1,1,1,2,2];function stopMusic(){document.removeEventListener('pointerdown',retryMusic,true);document.removeEventListener('keydown',retryMusic,true);playing=false;clearTimeout(timer);if(audio){audio.close().catch(()=>{});audio=null;}music.setAttribute('aria-pressed','false');music.setAttribute('aria-label','Musik starten');music.textContent='♫';}async function startMusic(){if(playing)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!audio)audio=new C();const ctx=audio;await ctx.resume();if(playing||ctx!==audio||!host.isConnected)return;playing=true;music.setAttribute('aria-pressed','true');music.setAttribute('aria-label','Musik stoppen');music.textContent='♪';function phrase(){if(!playing||audio!==ctx)return;let t=ctx.currentTime+.05;notes.forEach((n,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=440*Math.pow(2,(n-69)/12);o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.07,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+beats[i]*.32);o.start(t);o.stop(t+beats[i]*.32+.02);t+=beats[i]*.34;});timer=setTimeout(phrase,(t-ctx.currentTime+1)*1000);}phrase();}catch{stopMusic();}}const retryMusic=e=>{if(!playing&&host.isConnected&&!e.composedPath().some(n=>n===music||n===root.querySelector('.close')||n===root.querySelector('a')))startMusic();};document.addEventListener('pointerdown',retryMusic,true);document.addEventListener('keydown',retryMusic,true);music.onclick=()=>{if(playing)stopMusic();else startMusic();};startMusic();const previous=document.activeElement;const close=()=>{document.removeEventListener('pointerdown',retryMusic,true);document.removeEventListener('keydown',retryMusic,true);stopMusic();host.remove();document.removeEventListener('keydown',keyboard);previous?.focus?.();};
 const keyboard=e=>{if(e.key==='Escape')close();if(e.key==='Tab'){const items=[...root.querySelectorAll('button,a')];e.preventDefault();items[(items.indexOf(root.activeElement)+(e.shiftKey?-1:1)+items.length)%items.length].focus();}};
 root.querySelector('button').onclick=close;root.querySelector('a').addEventListener('click',close);root.querySelector('.back').onclick=e=>{};document.addEventListener('keydown',keyboard);root.querySelector('button').focus();
+if(!preview)markSeen(day);
 }
 };
-window.defineBlock({blockDefinition:{name:'euromaster-advent-popup',label:'EUROMASTER Adventskalender Popup',factory,attributes:[],blockLevel:'block',configurationSchema:{type:'object',properties:{}},uiSchema:{}},author:'EUROMASTER',version:'1.6.0'});
+window.defineBlock({blockDefinition:{name:'euromaster-advent-popup',label:'EUROMASTER Adventskalender Popup',factory,attributes:[],blockLevel:'block',configurationSchema:{type:'object',properties:{}},uiSchema:{}},author:'EUROMASTER',version:'1.7.0'});
 })();
